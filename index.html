@@ -506,7 +506,7 @@
     <!-- Investment Shop -->
     <div class="card">
       <h3>💰 Invest TP</h3>
-      <p class="hint">Invest TP into your grove. Returns = 10% of invested TP × trees per hour. Daily invest cap = TP earned from XP today.</p>
+      <p class="hint">Invest TP into your grove. Returns = 1% of invested TP × trees per hour. Daily invest cap = TP earned from XP today.</p>
       <div>
         <label for="invest-input">Amount to invest</label>
         <input type="number" id="invest-input" placeholder="e.g. 500" min="1">
@@ -521,7 +521,7 @@
     <!-- Passive Income -->
     <div class="card">
       <h3>⏳ Passive Income</h3>
-      <p class="hint">Each hour (on checked-in days), your grove pays out 10% of total invested TP × trees.</p>
+      <p class="hint">Each hour (on checked-in days), your grove pays out 1% of total invested TP × trees.</p>
       <div class="income-display">
         <strong class="big-num" id="income-rate">0</strong>
         <span class="sub">🌿 TP per hour</span>
@@ -761,7 +761,7 @@ function updateInvestPreview() {
   const val = Math.floor(parseFloat(raw));
   if (isNaN(val) || val <= 0) { el.textContent = '— TP/hr'; return; }
   const trees = Math.max(state.trees.length, 1);
-  const projected = Math.floor((state.investedTP + val) * 0.1 * trees) - hourlyIncome();
+  const projected = Math.floor((state.investedTP + val) * 0.01 * trees) - hourlyIncome();
   el.textContent = `+${fmt(projected)} TP/hr extra`;
 }
 
@@ -815,7 +815,7 @@ function checkPayout() {
   // Cap: full rate hours 1-4, 20% rate hours 5-8, nothing after 8
   const fullHours    = Math.min(totalHours, 4);
   const reducedHours = Math.max(0, Math.min(totalHours, 8) - 4);
-  const baseRate     = Math.floor(state.investedTP * 0.1 * state.trees.length);
+  const baseRate     = Math.floor(state.investedTP * 0.01 * state.trees.length);
   const earned       = Math.floor(baseRate * fullHours + baseRate * 0.2 * reducedHours);
 
   state.tp             += earned;
