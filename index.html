@@ -414,6 +414,23 @@
     <div class="day-badge" id="day-badge">📅 Day —</div>
   </div>
 </header>
+<div id="hp-header" style="
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+  padding: 7px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 8px rgba(124,58,237,0.15);
+">
+  <span>🤝 Hospitality Points</span>
+  <span>Total HP: <strong id="hdr-hp">0</strong></span>
+  <span>XP multiplier bonus: <strong id="hdr-hp-bonus">+0%</strong></span>
+  <span style="opacity:0.75;font-size:0.72rem;">Affects XP→TP conversion · resets weekly via input</span>
+</div>
 
 <div class="layout">
 
@@ -451,13 +468,25 @@
     <!-- XP Input -->
     <div class="card">
       <h3>📊 Log Discord XP</h3>
-      <p class="hint">Enter your current XP. The gain since last time is added to your TP at 1 XP = 1 TP.</p>
+      <p class="hint">Enter your current XP. The gain is converted to TP using your trees and HP multiplier.</p>
       <div>
         <label for="xp-input">Current XP</label>
         <input type="number" id="xp-input" placeholder="e.g. 14500" min="0">
       </div>
       <div class="delta-display" id="delta-display">Enter your XP above to see the gain ✨</div>
       <button class="btn btn-rose" onclick="applyXP()">Collect XP → Tree Points</button>
+    </div>
+
+    <!-- Hospitality Points -->
+    <div class="card">
+      <h3>🤝 Log Hospitality Points</h3>
+      <p class="hint">Enter your current HP total. If it's lower than last time (weekly reset), the new value is added as gain. HP boosts your XP→TP conversion.</p>
+      <div>
+        <label for="hp-input">Current HP</label>
+        <input type="number" id="hp-input" placeholder="e.g. 42" min="0">
+      </div>
+      <div class="delta-display" id="hp-delta-display">Enter your HP above to see the gain ✨</div>
+      <button class="btn btn-rose" style="background:linear-gradient(135deg,#a78bfa,#7c3aed);box-shadow:0 3px 12px rgba(124,58,237,0.3);" onclick="applyHP()">Log Hospitality Points</button>
     </div>
 
     <!-- Tree Shop -->
@@ -549,8 +578,10 @@ let state = {
   lastCheckinDay:  null,
   checkedInToday:  false,
   nextTreeEmoji:   '🌸',
-  dailyXPEarned:   0,     // TP earned from XP today (investment cap)
-  lastInvestDay:   null,  // date string of current invest-cap day
+  dailyXPEarned:   0,
+  lastInvestDay:   null,
+  hp:              0,     // current accumulated Hospitality Points
+  lastHP:          null,  // last logged HP value
 };
 
 // ── Persistence ────────────────────────────────────────────────────────────
@@ -605,8 +636,8 @@ function doCheckIn() {
 
 // ── XP Logic ──────────────────────────────────────────────────────────────
 function xpToTP(delta) {
-  if (state.trees.length === 0) return delta; // 1:1 with no trees
-  return Math.max(delta, Math.floor(delta * Math.pow(state.trees.length, 1.4)));
+  if (state.trees.length === 0) return Math.floor(delta * (1 + state.hp * 0.025));
+  return Math.max(delta, Math.floor(delta * Math.pow(state.trees.length, 0.25) * (1 + state.hp * 0.025)));
 }
 
 function updateDeltaDisplay() {
@@ -622,9 +653,11 @@ function updateDeltaDisplay() {
     if (delta <= 0) {
       el.innerHTML = `<span style="color:var(--muted)">No gain since last entry.</span>`;
     } else {
-      const gained = xpToTP(delta);
-      const ratio  = state.trees.length === 0 ? '1:1' : `×${Math.pow(state.trees.length, 1.4).toFixed(1)}`;
-      el.innerHTML = `+<span class="val">${fmt(delta)} XP</span> → +<span class="val">${fmt(gained)} TP</span> <span style="color:var(--muted)">(${ratio})</span>`;
+      const gained      = xpToTP(delta);
+      const treeMult    = state.trees.length === 0 ? 1 : Math.pow(state.trees.length, 0.25);
+      const hpMult      = 1 + state.hp * 0.025;
+      const totalMult   = (treeMult * hpMult).toFixed(2);
+      el.innerHTML = `+<span class="val">${fmt(delta)} XP</span> → +<span class="val">${fmt(gained)} TP</span> <span style="color:var(--muted)">(×${totalMult}: trees ×${treeMult.toFixed(2)}, HP ×${hpMult.toFixed(2)})</span>`;
     }
   }
 }
@@ -668,7 +701,46 @@ function applyXP() {
   toast(`✨ +${fmt(delta)} XP → +${fmt(gained)} TP! (Daily invest cap: ${fmt(state.dailyXPEarned)} TP)`);
 }
 
-// ── Tree Shop ──────────────────────────────────────────────────────────────
+// ── Hospitality Points ─────────────────────────────────────────────────────
+function updateHPDeltaDisplay() {
+  const raw = document.getElementById('hp-input').value.trim();
+  const el  = document.getElementById('hp-delta-display');
+  if (!raw) { el.innerHTML = 'Enter your HP above to see the gain ✨'; return; }
+  const val = Math.floor(parseFloat(raw));
+  if (isNaN(val) || val < 0) { el.innerHTML = 'Please enter a valid number.'; return; }
+  if (state.lastHP === null) {
+    el.innerHTML = `First entry — sets baseline at <span class="val">${fmt(val)} HP</span>`;
+  } else {
+    const gain = val > state.lastHP ? val - state.lastHP : val;
+    const reason = val <= state.lastHP ? ' <span style="color:var(--muted)">(weekly reset detected)</span>' : '';
+    el.innerHTML = `+<span class="val">${fmt(gain)} HP</span>${reason} → multiplier: <span class="val">×${(1 + (state.hp + gain) * 0.025).toFixed(2)}</span>`;
+  }
+}
+
+function applyHP() {
+  const raw = document.getElementById('hp-input').value.trim();
+  if (!raw) { toast('⚠️ Please enter your current HP first!'); return; }
+  const val = Math.floor(parseFloat(raw));
+  if (isNaN(val) || val < 0) { toast('⚠️ Please enter a valid HP amount.'); return; }
+
+  if (state.lastHP === null) {
+    state.lastHP = val;
+    state.hp     = val;
+    save(); render();
+    toast(`📌 HP baseline set: ${fmt(val)} HP. Multiplier: ×${(1 + val * 0.025).toFixed(2)}`);
+    return;
+  }
+
+  // If new value > last: gain is the delta. If new value <= last: weekly reset, gain = new value.
+  const gain = val > state.lastHP ? val - state.lastHP : val;
+  state.hp    += gain;
+  state.lastHP = val;
+  save(); render();
+  document.getElementById('hp-input').value = '';
+  updateHPDeltaDisplay();
+  const bonus = (state.hp * 0.025 * 100).toFixed(0);
+  toast(`🤝 +${fmt(gain)} HP! Total: ${fmt(state.hp)} HP · XP bonus: +${bonus}%`);
+}
 function buyTree() {
   const cost = treeCost();
   if (state.tp < cost) {
@@ -766,6 +838,7 @@ function confirmReset() {
     lastPayoutTime: Date.now(),
     dayCount: 1, lastCheckinDay: null, checkedInToday: false,
     nextTreeEmoji: '🌸', dailyXPEarned: 0, lastInvestDay: null,
+    hp: 0, lastHP: null,
   };
   closeResetModal();
   render();
@@ -780,6 +853,10 @@ function render(newTree = false) {
   document.getElementById('hdr-trees').textContent    = state.trees.length;
   document.getElementById('hdr-tp').textContent       = fmt(state.tp);
   document.getElementById('hdr-invested').textContent = fmt(state.investedTP);
+
+  // HP header
+  document.getElementById('hdr-hp').textContent       = fmt(state.hp);
+  document.getElementById('hdr-hp-bonus').textContent = `+${(state.hp * 0.025 * 100).toFixed(0)}%`;
 
   // Day badge
   const badge = document.getElementById('day-badge');
@@ -815,12 +892,10 @@ function render(newTree = false) {
 
   // Forest grid
   const grid  = document.getElementById('forest-grid');
-  const empty = document.getElementById('empty-msg');
   const sub   = document.getElementById('forest-subtitle');
 
   if (state.trees.length === 0) {
-    grid.innerHTML = '';
-    grid.appendChild(empty);
+    grid.innerHTML = '<div class="empty-forest" id="empty-msg"><span class="big">🌱</span>Buy a tree from the shop to start your grove!</div>';
     sub.textContent = 'Plant your first tree to begin ✨';
   } else {
     const existing = grid.querySelectorAll('.tree-card');
@@ -884,6 +959,7 @@ render();
 renderTimer();
 
 document.getElementById('xp-input').addEventListener('input', updateDeltaDisplay);
+document.getElementById('hp-input').addEventListener('input', updateHPDeltaDisplay);
 document.getElementById('invest-input').addEventListener('input', updateInvestPreview);
 
 setInterval(() => {
