@@ -477,14 +477,14 @@
     <!-- Investment Shop -->
     <div class="card">
       <h3>💰 Invest TP</h3>
-      <p class="hint">Invest TP into your grove. Returns = 10% of invested TP × number of trees, per hour.</p>
+      <p class="hint">Invest TP into your grove. Returns = 10% of invested TP × trees per hour. Daily invest cap = TP earned from XP today.</p>
       <div>
         <label for="invest-input">Amount to invest</label>
         <input type="number" id="invest-input" placeholder="e.g. 500" min="1">
       </div>
       <div class="invest-info" id="invest-info">
-        <span>Projected hourly return:</span>
-        <strong id="invest-preview">— TP/hr</strong>
+        <span>Daily invest cap remaining: <strong id="invest-cap-display">0 TP</strong></span>
+        <span>Projected hourly return: <strong id="invest-preview">— TP/hr</strong></span>
       </div>
       <button class="btn btn-rose" id="invest-btn" onclick="doInvest()">Invest 🌱</button>
     </div>
@@ -542,13 +542,15 @@ const TREE_TYPES = [
 let state = {
   lastXP:          null,
   tp:              0,
-  investedTP:      0,       // global investment pool (not per-tree)
-  trees:           [],      // [{ emoji, name }] — emoji is just cosmetic now
+  investedTP:      0,
+  trees:           [],
   lastPayoutTime:  Date.now(),
   dayCount:        1,
-  lastCheckinDay:  null,    // date string "YYYY-MM-DD" of last check-in
+  lastCheckinDay:  null,
   checkedInToday:  false,
-  nextTreeEmoji:   '🌸',   // player-chosen emoji for next purchase
+  nextTreeEmoji:   '🌸',
+  dailyXPEarned:   0,     // TP earned from XP today (investment cap)
+  lastInvestDay:   null,  // date string of current invest-cap day
 };
 
 // ── Persistence ────────────────────────────────────────────────────────────
@@ -568,7 +570,7 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-function treeCost()     { return Math.floor(100 * Math.pow(1.01, state.trees.length)); }
+function treeCost()     { return Math.floor(100 * Math.pow(1.025, state.trees.length)); }
 function hourlyIncome() { return Math.floor(state.investedTP * 0.1 * state.trees.length); }
 
 function toast(msg) {
@@ -602,6 +604,11 @@ function doCheckIn() {
 }
 
 // ── XP Logic ──────────────────────────────────────────────────────────────
+function xpToTP(delta) {
+  if (state.trees.length === 0) return delta; // 1:1 with no trees
+  return Math.max(delta, Math.floor(delta * Math.pow(state.trees.length, 1.4)));
+}
+
 function updateDeltaDisplay() {
   const raw = document.getElementById('xp-input').value.trim();
   const el  = document.getElementById('delta-display');
@@ -615,7 +622,9 @@ function updateDeltaDisplay() {
     if (delta <= 0) {
       el.innerHTML = `<span style="color:var(--muted)">No gain since last entry.</span>`;
     } else {
-      el.innerHTML = `+<span class="val">${fmt(delta)} XP</span> → +<span class="val">${fmt(delta)} TP</span>`;
+      const gained = xpToTP(delta);
+      const ratio  = state.trees.length === 0 ? '1:1' : `×${Math.pow(state.trees.length, 1.4).toFixed(1)}`;
+      el.innerHTML = `+<span class="val">${fmt(delta)} XP</span> → +<span class="val">${fmt(gained)} TP</span> <span style="color:var(--muted)">(${ratio})</span>`;
     }
   }
 }
@@ -641,12 +650,22 @@ function applyXP() {
     return;
   }
 
-  state.tp    += delta;
-  state.lastXP = val;
+  const gained = xpToTP(delta);
+
+  // Reset daily XP cap if it's a new day
+  const today = todayStr();
+  if (state.lastInvestDay !== today) {
+    state.dailyXPEarned = 0;
+    state.lastInvestDay = today;
+  }
+
+  state.tp           += gained;
+  state.dailyXPEarned += gained;
+  state.lastXP        = val;
   save(); render();
   document.getElementById('xp-input').value = '';
   updateDeltaDisplay();
-  toast(`✨ +${fmt(delta)} XP → +${fmt(delta)} TP!`);
+  toast(`✨ +${fmt(delta)} XP → +${fmt(gained)} TP! (Daily invest cap: ${fmt(state.dailyXPEarned)} TP)`);
 }
 
 // ── Tree Shop ──────────────────────────────────────────────────────────────
@@ -683,15 +702,33 @@ function doInvest() {
     toast(`💸 Need ${fmt(val)} TP — you only have ${fmt(state.tp)}!`);
     return;
   }
-  state.tp         -= val;
-  state.investedTP += val;
+
+  // Refresh daily cap if new day
+  const today = todayStr();
+  if (state.lastInvestDay !== today) {
+    state.dailyXPEarned = 0;
+    state.lastInvestDay = today;
+  }
+
+  const remainingCap = Math.max(0, state.dailyXPEarned);
+  if (remainingCap === 0) {
+    toast(`🚫 Daily invest cap reached! Log more Discord XP to invest more today.`);
+    return;
+  }
+  const allowed = Math.min(val, remainingCap);
+  if (allowed < val) {
+    toast(`⚠️ Daily cap limits you to ${fmt(allowed)} TP today. Investing that instead.`);
+  }
+
+  state.tp            -= allowed;
+  state.investedTP    += allowed;
+  state.dailyXPEarned -= allowed;
   save(); render();
   document.getElementById('invest-input').value = '';
   updateInvestPreview();
-  toast(`📈 Invested ${fmt(val)} TP! New hourly rate: ${fmt(hourlyIncome())} TP/hr.`);
+  toast(`📈 Invested ${fmt(allowed)} TP! Hourly rate: ${fmt(hourlyIncome())} TP/hr.`);
 }
 
-// ── Payout ────────────────────────────────────────────────────────────────
 function checkPayout() {
   if (!state.checkedInToday) return;
   if (state.trees.length === 0 || state.investedTP === 0) return;
@@ -700,13 +737,22 @@ function checkPayout() {
   const elapsed = now - state.lastPayoutTime;
   if (elapsed < PAYOUT_MS) return;
 
-  const periods = Math.floor(elapsed / PAYOUT_MS);
-  const earned  = Math.floor(state.investedTP * 0.1 * state.trees.length) * periods;
+  const totalHours = Math.floor(elapsed / PAYOUT_MS);
+  if (totalHours === 0) return;
+
+  // Cap: full rate hours 1-4, 20% rate hours 5-8, nothing after 8
+  const fullHours    = Math.min(totalHours, 4);
+  const reducedHours = Math.max(0, Math.min(totalHours, 8) - 4);
+  const baseRate     = Math.floor(state.investedTP * 0.1 * state.trees.length);
+  const earned       = Math.floor(baseRate * fullHours + baseRate * 0.2 * reducedHours);
 
   state.tp             += earned;
-  state.lastPayoutTime += periods * PAYOUT_MS;
+  state.lastPayoutTime += totalHours * PAYOUT_MS;
   save();
-  if (earned > 0) toast(`🌿 +${fmt(earned)} TP from your grove!`);
+  if (earned > 0) {
+    const capNote = totalHours > 8 ? ' (capped at 8h)' : totalHours > 4 ? ' (reduced after 4h)' : '';
+    toast(`🌿 +${fmt(earned)} TP from ${Math.min(totalHours, 8)}h of growth${capNote}!`);
+  }
 }
 
 // ── Reset ──────────────────────────────────────────────────────────────────
@@ -719,7 +765,7 @@ function confirmReset() {
     lastXP: null, tp: 0, investedTP: 0, trees: [],
     lastPayoutTime: Date.now(),
     dayCount: 1, lastCheckinDay: null, checkedInToday: false,
-    nextTreeEmoji: '🌸',
+    nextTreeEmoji: '🌸', dailyXPEarned: 0, lastInvestDay: null,
   };
   closeResetModal();
   render();
@@ -802,6 +848,11 @@ function render(newTree = false) {
 
   // Income
   document.getElementById('income-rate').textContent = fmt(hourlyIncome());
+
+  // Daily invest cap display
+  const today = todayStr();
+  const capLeft = state.lastInvestDay === today ? Math.max(0, state.dailyXPEarned) : 0;
+  document.getElementById('invest-cap-display').textContent = fmt(capLeft) + ' TP';
 
   // Invest preview refresh
   updateInvestPreview();
