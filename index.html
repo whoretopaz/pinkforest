@@ -17,6 +17,8 @@
     --muted:  #C998AE;
     --gold:   #F4C27E;
     --gold-d: #D4935A;
+    --green:  #7DC47A;
+    --green-d:#4A8C47;
     --shadow: rgba(194,83,122,0.12);
   }
 
@@ -32,7 +34,6 @@
       radial-gradient(circle at 90% 80%, rgba(232,120,154,0.15) 0%, transparent 40%);
   }
 
-  /* ── Header ── */
   header {
     background: var(--cream);
     border-bottom: 2px solid var(--petal);
@@ -68,7 +69,20 @@
   }
   .pill strong { color: var(--deep); font-size: 0.9rem; }
 
-  /* ── Layout ── */
+  .day-badge {
+    background: linear-gradient(135deg, var(--rose), var(--deep));
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .day-badge.checked-in { background: linear-gradient(135deg, var(--green), var(--green-d)); }
+
   .layout {
     display: grid;
     grid-template-columns: 1fr 300px;
@@ -78,7 +92,6 @@
     margin: 0 auto;
   }
 
-  /* ── Forest ── */
   .forest-wrap {
     background: var(--cream);
     border-radius: 20px;
@@ -92,7 +105,9 @@
   .forest-header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .forest-header h2 {
     font-family: 'Playfair Display', serif;
@@ -100,6 +115,25 @@
     color: var(--deep);
   }
   .forest-header p { font-size: 0.75rem; color: var(--muted); }
+
+  .forest-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .tree-picker {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tree-pick-btn {
+    font-size: 1.4rem;
+    background: var(--soft);
+    border: 2px solid var(--petal);
+    border-radius: 10px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .tree-pick-btn:hover { transform: scale(1.1); }
+  .tree-pick-btn.active { border-color: var(--rose); background: var(--blush); }
 
   .forest-grid {
     display: grid;
@@ -164,7 +198,6 @@
   }
   .empty-forest .big { font-size: 3rem; display: block; margin-bottom: 8px; }
 
-  /* ── Sidebar ── */
   .sidebar { display: flex; flex-direction: column; gap: 16px; }
 
   .card {
@@ -214,13 +247,30 @@
     color: #fff;
     box-shadow: 0 3px 12px rgba(200,83,122,0.3);
   }
-  .btn-rose:hover { filter: brightness(1.06); box-shadow: 0 5px 16px rgba(200,83,122,0.4); }
+  .btn-rose:hover { filter: brightness(1.06); }
   .btn-gold {
     background: linear-gradient(135deg, var(--gold), var(--gold-d));
     color: #5a3017;
     box-shadow: 0 3px 12px rgba(210,147,90,0.3);
   }
-  .btn-gold:hover { filter: brightness(1.06); box-shadow: 0 5px 16px rgba(210,147,90,0.45); }
+  .btn-gold:hover { filter: brightness(1.06); }
+  .btn-green {
+    background: linear-gradient(135deg, var(--green), var(--green-d));
+    color: #fff;
+    box-shadow: 0 3px 12px rgba(74,140,71,0.3);
+  }
+  .btn-green:hover { filter: brightness(1.06); }
+  .btn-muted {
+    background: var(--soft);
+    color: var(--muted);
+    border: 1.5px solid var(--petal);
+  }
+  .btn-danger {
+    background: #fff0f3;
+    color: #c0392b;
+    border: 1.5px solid #f5c6cb;
+  }
+  .btn-danger:hover { background: #ffe0e3; }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; transform: none; }
 
   .delta-display {
@@ -247,6 +297,20 @@
   }
   .shop-cost .price { font-weight: 700; color: var(--gold-d); font-size: 0.92rem; }
 
+  .invest-info {
+    background: var(--soft);
+    border: 1.5px solid var(--petal);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    color: var(--bark);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .invest-info span { color: var(--muted); }
+  .invest-info strong { color: var(--deep); }
+
   .income-display {
     text-align: center;
     padding: 10px;
@@ -265,6 +329,45 @@
   .timer-bar-wrap { background: var(--petal); border-radius: 999px; height: 6px; overflow: hidden; }
   .timer-bar { height: 100%; background: linear-gradient(90deg, var(--rose), var(--deep)); border-radius: 999px; transition: width 1s linear; }
   .timer-label { font-size: 0.7rem; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  .checkin-status {
+    background: var(--soft);
+    border: 1.5px solid var(--petal);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    color: var(--bark);
+    text-align: center;
+  }
+  .checkin-status.active { border-color: var(--green); background: #f0fff0; color: var(--green-d); }
+  .checkin-status.inactive { border-color: #f5c6cb; background: #fff0f3; color: #c0392b; }
+
+  /* Confirm modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--cream);
+    border-radius: 20px;
+    border: 2px solid var(--petal);
+    padding: 24px;
+    max-width: 280px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  }
+  .modal h4 { font-family: 'Playfair Display', serif; color: var(--deep); font-size: 1.1rem; }
+  .modal p  { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .modal-btns { display: flex; gap: 8px; }
+  .modal-btns .btn { flex: 1; }
 
   #toast {
     position: fixed;
@@ -306,8 +409,9 @@
   <h1>🌸 Pink <span>Forest</span> Grove</h1>
   <div class="stat-pills">
     <div class="pill">🌲 Trees: <strong id="hdr-trees">0</strong></div>
-    <div class="pill">🌿 Tree Points: <strong id="hdr-tp">0</strong></div>
-    <div class="pill">📈 Invested TP: <strong id="hdr-invested">0</strong></div>
+    <div class="pill">🌿 TP: <strong id="hdr-tp">0</strong></div>
+    <div class="pill">📈 Invested: <strong id="hdr-invested">0</strong></div>
+    <div class="day-badge" id="day-badge">📅 Day —</div>
   </div>
 </header>
 
@@ -316,8 +420,14 @@
   <!-- Forest -->
   <div class="forest-wrap">
     <div class="forest-header">
-      <h2>Your Grove</h2>
-      <p id="forest-subtitle">Plant your first tree to begin ✨</p>
+      <div>
+        <h2>Your Grove</h2>
+        <p id="forest-subtitle">Plant your first tree to begin ✨</p>
+      </div>
+      <div class="forest-controls">
+        <div class="tree-picker" id="tree-picker"></div>
+        <button class="btn btn-danger" style="font-size:0.75rem;padding:6px 12px;" onclick="openResetModal()">Reset</button>
+      </div>
     </div>
     <div class="forest-grid" id="forest-grid">
       <div class="empty-forest" id="empty-msg">
@@ -330,48 +440,63 @@
   <!-- Sidebar -->
   <div class="sidebar">
 
+    <!-- Daily Check-In -->
+    <div class="card">
+      <h3>📅 Daily Check-In</h3>
+      <p class="hint">Check in each day to unlock passive income. Idle TP only accumulates on days you've checked in.</p>
+      <div class="checkin-status" id="checkin-status">Not checked in today</div>
+      <button class="btn btn-green" id="checkin-btn" onclick="doCheckIn()">Check In for Today ✅</button>
+    </div>
+
     <!-- XP Input -->
     <div class="card">
       <h3>📊 Log Discord XP</h3>
-      <p class="hint">Enter your current XP total. The gain since last time is added to your Tree Points (TP) at 1 XP = 1 TP.</p>
-
+      <p class="hint">Enter your current XP. The gain since last time is added to your TP at 1 XP = 1 TP.</p>
       <div>
         <label for="xp-input">Current XP</label>
         <input type="number" id="xp-input" placeholder="e.g. 14500" min="0">
       </div>
-
       <div class="delta-display" id="delta-display">Enter your XP above to see the gain ✨</div>
-
       <button class="btn btn-rose" onclick="applyXP()">Collect XP → Tree Points</button>
     </div>
 
-    <!-- Shop -->
+    <!-- Tree Shop -->
     <div class="card">
       <h3>🛒 Tree Shop</h3>
-      <p class="hint">Spend your Tree Points on new trees. Each tree earns passive TP every hour based on its invested TP.</p>
-
+      <p class="hint">Spend TP to plant new trees. More trees multiplies your investment returns.</p>
       <div class="shop-cost">
         <span>Next tree costs</span>
         <span class="price" id="shop-cost-display">100 🌿</span>
       </div>
-
       <div style="font-size:0.73rem; color:var(--muted); padding: 0 2px;">
         Balance: <strong id="balance-display" style="color:var(--gold-d)">0</strong> 🌿 TP
       </div>
-
       <button class="btn btn-gold" id="buy-btn" onclick="buyTree()">Buy Tree 🌲</button>
+    </div>
+
+    <!-- Investment Shop -->
+    <div class="card">
+      <h3>💰 Invest TP</h3>
+      <p class="hint">Invest TP into your grove. Returns = 10% of invested TP × number of trees, per hour.</p>
+      <div>
+        <label for="invest-input">Amount to invest</label>
+        <input type="number" id="invest-input" placeholder="e.g. 500" min="1">
+      </div>
+      <div class="invest-info" id="invest-info">
+        <span>Projected hourly return:</span>
+        <strong id="invest-preview">— TP/hr</strong>
+      </div>
+      <button class="btn btn-rose" id="invest-btn" onclick="doInvest()">Invest 🌱</button>
     </div>
 
     <!-- Passive Income -->
     <div class="card">
       <h3>⏳ Passive Income</h3>
-      <p class="hint">Each hour, every tree pays out 10% of its invested TP as new Tree Points added to your balance.</p>
-
+      <p class="hint">Each hour (on checked-in days), your grove pays out 10% of total invested TP × trees.</p>
       <div class="income-display">
         <strong class="big-num" id="income-rate">0</strong>
-        <span class="sub">🌿 TP per hour (total)</span>
+        <span class="sub">🌿 TP per hour</span>
       </div>
-
       <div>
         <div class="timer-bar-wrap">
           <div class="timer-bar" id="timer-bar" style="width:0%"></div>
@@ -383,18 +508,24 @@
   </div>
 </div>
 
+<!-- Reset Modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <h4>🌧️ Reset Forest?</h4>
+    <p>This will clear all trees, invested TP, your balance, and your XP baseline. Your day count will also reset. This cannot be undone!</p>
+    <div class="modal-btns">
+      <button class="btn btn-muted" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmReset()">Reset Everything</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
-// ── State ──────────────────────────────────────────────────────────────────
-const SAVE_KEY = 'pinkForestSave_v3';
-
-let state = {
-  lastXP:         null,  // last logged Discord XP value
-  tp:             0,     // Tree Points balance (the ONE currency)
-  trees:          [],    // [{ emoji, name, investedTP }]
-  lastPayoutTime: Date.now(),
-};
+// ── Constants ──────────────────────────────────────────────────────────────
+const SAVE_KEY   = 'pinkForestSave_v4';
+const PAYOUT_MS  = 60 * 60 * 1000; // 1 hour
 
 const TREE_TYPES = [
   { emoji: '🌸', name: 'Blossom' },
@@ -402,7 +533,23 @@ const TREE_TYPES = [
   { emoji: '🌲', name: 'Pine'    },
   { emoji: '🌷', name: 'Petal'   },
   { emoji: '🪷', name: 'Lotus'   },
+  { emoji: '🎄', name: 'Festive' },
+  { emoji: '🎋', name: 'Bamboo'  },
+  { emoji: '🌴', name: 'Palm'    },
 ];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  lastXP:          null,
+  tp:              0,
+  investedTP:      0,       // global investment pool (not per-tree)
+  trees:           [],      // [{ emoji, name }] — emoji is just cosmetic now
+  lastPayoutTime:  Date.now(),
+  dayCount:        1,
+  lastCheckinDay:  null,    // date string "YYYY-MM-DD" of last check-in
+  checkedInToday:  false,
+  nextTreeEmoji:   '🌸',   // player-chosen emoji for next purchase
+};
 
 // ── Persistence ────────────────────────────────────────────────────────────
 function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
@@ -416,9 +563,13 @@ function load() {
 // ── Helpers ────────────────────────────────────────────────────────────────
 function fmt(n) { return Math.floor(Number(n)).toLocaleString('en-US'); }
 
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
 function treeCost()     { return Math.floor(100 * Math.pow(1.01, state.trees.length)); }
-function totalInvested(){ return state.trees.reduce((s, t) => s + t.investedTP, 0); }
-function hourlyIncome() { return Math.floor(state.trees.reduce((s, t) => s + t.investedTP * 0.1, 0)); }
+function hourlyIncome() { return Math.floor(state.investedTP * 0.1 * state.trees.length); }
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -428,6 +579,28 @@ function toast(msg) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
+// ── Daily Check-In ─────────────────────────────────────────────────────────
+function refreshCheckinState() {
+  const today = todayStr();
+  state.checkedInToday = (state.lastCheckinDay === today);
+}
+
+function doCheckIn() {
+  const today = todayStr();
+  if (state.lastCheckinDay === today) {
+    toast('✅ Already checked in today!');
+    return;
+  }
+  // Advance day count only if this is a new calendar day
+  if (state.lastCheckinDay !== null && state.lastCheckinDay !== today) {
+    state.dayCount++;
+  }
+  state.lastCheckinDay = today;
+  state.checkedInToday = true;
+  save(); render();
+  toast(`🌸 Day ${state.dayCount} — checked in! Idle income is now active.`);
+}
+
 // ── XP Logic ──────────────────────────────────────────────────────────────
 function updateDeltaDisplay() {
   const raw = document.getElementById('xp-input').value.trim();
@@ -435,7 +608,6 @@ function updateDeltaDisplay() {
   if (!raw) { el.innerHTML = 'Enter your XP above to see the gain ✨'; return; }
   const val = Math.floor(parseFloat(raw));
   if (isNaN(val)) { el.innerHTML = 'Please enter a valid number.'; return; }
-
   if (state.lastXP === null) {
     el.innerHTML = `First entry — sets baseline at <span class="val">${fmt(val)} XP</span>`;
   } else {
@@ -469,15 +641,15 @@ function applyXP() {
     return;
   }
 
-  state.tp     += delta;   // 1 XP = 1 TP
-  state.lastXP  = val;
+  state.tp    += delta;
+  state.lastXP = val;
   save(); render();
   document.getElementById('xp-input').value = '';
   updateDeltaDisplay();
-  toast(`✨ +${fmt(delta)} XP → +${fmt(delta)} TP added to your balance!`);
+  toast(`✨ +${fmt(delta)} XP → +${fmt(delta)} TP!`);
 }
 
-// ── Shop ──────────────────────────────────────────────────────────────────
+// ── Tree Shop ──────────────────────────────────────────────────────────────
 function buyTree() {
   const cost = treeCost();
   if (state.tp < cost) {
@@ -485,42 +657,115 @@ function buyTree() {
     return;
   }
   state.tp -= cost;
-  const type = TREE_TYPES[state.trees.length % TREE_TYPES.length];
-  // The cost paid is "invested" into the tree, seeding its passive income
-  state.trees.push({ emoji: type.emoji, name: type.name, investedTP: cost });
+  state.trees.push({ emoji: state.nextTreeEmoji, name: TREE_TYPES.find(t => t.emoji === state.nextTreeEmoji)?.name || 'Tree' });
   save(); render(true);
-  toast(`🎉 Planted a ${type.name} ${type.emoji}! It starts with ${fmt(cost)} invested TP.`);
+  toast(`🎉 Planted a ${state.nextTreeEmoji}! You now have ${state.trees.length} tree(s).`);
+}
+
+// ── Investment Shop ────────────────────────────────────────────────────────
+function updateInvestPreview() {
+  const raw = document.getElementById('invest-input').value.trim();
+  const el  = document.getElementById('invest-preview');
+  if (!raw) { el.textContent = '— TP/hr'; return; }
+  const val = Math.floor(parseFloat(raw));
+  if (isNaN(val) || val <= 0) { el.textContent = '— TP/hr'; return; }
+  const trees = Math.max(state.trees.length, 1);
+  const projected = Math.floor((state.investedTP + val) * 0.1 * trees) - hourlyIncome();
+  el.textContent = `+${fmt(projected)} TP/hr extra`;
+}
+
+function doInvest() {
+  const raw = document.getElementById('invest-input').value.trim();
+  if (!raw) { toast('⚠️ Enter an amount to invest!'); return; }
+  const val = Math.floor(parseFloat(raw));
+  if (isNaN(val) || val <= 0) { toast('⚠️ Please enter a valid amount.'); return; }
+  if (val > state.tp) {
+    toast(`💸 Need ${fmt(val)} TP — you only have ${fmt(state.tp)}!`);
+    return;
+  }
+  state.tp         -= val;
+  state.investedTP += val;
+  save(); render();
+  document.getElementById('invest-input').value = '';
+  updateInvestPreview();
+  toast(`📈 Invested ${fmt(val)} TP! New hourly rate: ${fmt(hourlyIncome())} TP/hr.`);
 }
 
 // ── Payout ────────────────────────────────────────────────────────────────
-const PAYOUT_MS = 60 * 60 * 1000; // 1 hour
-
 function checkPayout() {
-  if (state.trees.length === 0) return;
+  if (!state.checkedInToday) return;
+  if (state.trees.length === 0 || state.investedTP === 0) return;
+
   const now     = Date.now();
   const elapsed = now - state.lastPayoutTime;
   if (elapsed < PAYOUT_MS) return;
 
   const periods = Math.floor(elapsed / PAYOUT_MS);
-  let earned = 0;
-  state.trees.forEach(t => {
-    const payout = Math.floor(t.investedTP * 0.1) * periods;
-    earned += payout;
-    // Payout also compounds into the tree's invested TP
-    t.investedTP += payout;
-  });
+  const earned  = Math.floor(state.investedTP * 0.1 * state.trees.length) * periods;
 
-  state.tp              += earned;
-  state.lastPayoutTime  += periods * PAYOUT_MS;
+  state.tp             += earned;
+  state.lastPayoutTime += periods * PAYOUT_MS;
   save();
-  if (earned > 0) toast(`🌿 +${fmt(earned)} TP earned from your grove!`);
+  if (earned > 0) toast(`🌿 +${fmt(earned)} TP from your grove!`);
+}
+
+// ── Reset ──────────────────────────────────────────────────────────────────
+function openResetModal()  { document.getElementById('reset-modal').classList.add('open'); }
+function closeResetModal() { document.getElementById('reset-modal').classList.remove('open'); }
+
+function confirmReset() {
+  localStorage.removeItem(SAVE_KEY);
+  state = {
+    lastXP: null, tp: 0, investedTP: 0, trees: [],
+    lastPayoutTime: Date.now(),
+    dayCount: 1, lastCheckinDay: null, checkedInToday: false,
+    nextTreeEmoji: '🌸',
+  };
+  closeResetModal();
+  render();
+  toast('🌱 Forest reset. Start fresh!');
 }
 
 // ── Render ────────────────────────────────────────────────────────────────
 function render(newTree = false) {
+  refreshCheckinState();
+
+  // Header
   document.getElementById('hdr-trees').textContent    = state.trees.length;
   document.getElementById('hdr-tp').textContent       = fmt(state.tp);
-  document.getElementById('hdr-invested').textContent = fmt(totalInvested());
+  document.getElementById('hdr-invested').textContent = fmt(state.investedTP);
+
+  // Day badge
+  const badge = document.getElementById('day-badge');
+  badge.textContent = `📅 Day ${state.dayCount}`;
+  badge.className   = 'day-badge' + (state.checkedInToday ? ' checked-in' : '');
+
+  // Check-in card
+  const csEl  = document.getElementById('checkin-status');
+  const cbBtn = document.getElementById('checkin-btn');
+  if (state.checkedInToday) {
+    csEl.textContent  = `✅ Checked in — Day ${state.dayCount}`;
+    csEl.className    = 'checkin-status active';
+    cbBtn.disabled    = true;
+    cbBtn.textContent = 'Checked in ✅';
+  } else {
+    csEl.textContent  = '❌ Not checked in today — idle income paused';
+    csEl.className    = 'checkin-status inactive';
+    cbBtn.disabled    = false;
+    cbBtn.textContent = 'Check In for Today ✅';
+  }
+
+  // Tree picker
+  const picker = document.getElementById('tree-picker');
+  picker.innerHTML = '';
+  TREE_TYPES.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'tree-pick-btn' + (state.nextTreeEmoji === t.emoji ? ' active' : '');
+    btn.textContent = t.emoji;
+    btn.title = t.name;
+    btn.onclick = () => { state.nextTreeEmoji = t.emoji; save(); render(); };
+    picker.appendChild(btn);
+  });
 
   // Forest grid
   const grid  = document.getElementById('forest-grid');
@@ -539,31 +784,27 @@ function render(newTree = false) {
         const card = document.createElement('div');
         card.className = 'tree-card' + (newTree && i === state.trees.length - 1 ? ' new-tree' : '');
         card.innerHTML = `
-          <div class="tree-tooltip">${tree.name} · ${fmt(tree.investedTP)} TP invested</div>
+          <div class="tree-tooltip">${tree.name}</div>
           <span class="tree-emoji">${tree.emoji}</span>
           <span class="tree-label">${tree.name}</span>
-          <span class="tree-tp">${fmt(tree.investedTP)} TP</span>
         `;
         grid.appendChild(card);
       });
-    } else {
-      existing.forEach((card, i) => {
-        const tree = state.trees[i];
-        card.querySelector('.tree-tp').textContent      = fmt(tree.investedTP) + ' TP';
-        card.querySelector('.tree-tooltip').textContent = `${tree.name} · ${fmt(tree.investedTP)} TP invested`;
-      });
     }
-    sub.textContent = `${state.trees.length} tree${state.trees.length !== 1 ? 's' : ''} · ${fmt(totalInvested())} TP invested`;
+    sub.textContent = `${state.trees.length} tree${state.trees.length !== 1 ? 's' : ''} · ${fmt(state.investedTP)} TP invested`;
   }
 
-  // Shop
+  // Tree shop
   const cost = treeCost();
   document.getElementById('shop-cost-display').textContent = fmt(cost) + ' 🌿';
   document.getElementById('balance-display').textContent   = fmt(state.tp);
   document.getElementById('buy-btn').disabled              = state.tp < cost;
 
-  // Income rate
+  // Income
   document.getElementById('income-rate').textContent = fmt(hourlyIncome());
+
+  // Invest preview refresh
+  updateInvestPreview();
 }
 
 function renderTimer() {
@@ -574,25 +815,32 @@ function renderTimer() {
   const secs = Math.floor((remaining % 60000) / 1000);
 
   document.getElementById('timer-bar').style.width   = pct + '%';
-  document.getElementById('timer-label').textContent =
-    state.trees.length === 0
-      ? 'Plant a tree to start earning 🌱'
-      : `Next payout in ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+
+  let label;
+  if (state.trees.length === 0)      label = 'Plant a tree to start earning 🌱';
+  else if (!state.checkedInToday)    label = 'Check in to activate idle income ☀️';
+  else if (state.investedTP === 0)   label = 'Invest TP to earn passive income 💰';
+  else label = `Next payout in ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+
+  document.getElementById('timer-label').textContent = label;
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────────
 load();
+refreshCheckinState();
 checkPayout();
 render();
 renderTimer();
 
 document.getElementById('xp-input').addEventListener('input', updateDeltaDisplay);
+document.getElementById('invest-input').addEventListener('input', updateInvestPreview);
 
 setInterval(() => {
+  refreshCheckinState();
   checkPayout();
   render();
   renderTimer();
 }, 1000);
 </script>
 </body>
-  </html>
+</html>
